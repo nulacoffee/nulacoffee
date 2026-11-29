@@ -1,10 +1,11 @@
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kafe</title><link rel="stylesheet" href="style.css"><style>#op{position:fixed;inset:0;background:#000a;z-index:9;display:flex;justify-content:flex-end}.ghost{background:none;border:1px solid var(--line);color:var(--ink)}fieldset{border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:6px 12px}legend{color:var(--accent);padding:0 6px}.oc{display:flex;align-items:center;gap:10px;padding:8px 0}.oc input{width:auto;margin:0}.oc span{margin-left:auto;color:var(--mute)}#closed{background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:6px 0 10px;text-align:center}#closed small{display:block;color:var(--mute);margin-top:4px}.tile{overflow:hidden;width:72px;height:72px}.tile img{width:100%;height:100%;object-fit:cover}.so{color:var(--mute);font-size:.85rem;border:1px solid var(--line);border-radius:10px;padding:8px 12px;white-space:nowrap}</style>
 <div id="camp"></div>
-<main class="wrap menu"><div class="brand"><h1 id="nm"></h1><p>İyi kahve, güzel insanlar, nice sohbetler.</p><small>Siparişiniz adresinize getirilir, ödeme kapıda.</small></div><div id="closed" hidden></div><div id="trk"></div><nav id="ct"></nav><div id="pl"></div></main>
+<main class="wrap menu"><div class="brand"><h1 id="nm"></h1><p>İyi kahve, güzel insanlar, nice sohbetler.</p><small>Siparişiniz adresinize getirilir, ödeme kapıda.</small></div><div id="closed" hidden></div><div id="trk"></div><nav id="ct"></nav><div id="pl"><p style="color:var(--mute)">Menü yükleniyor…</p></div></main>
 <button id="cb" hidden>Sepeti gör <b id="cn">0</b></button>
 <aside id="op" hidden><div class="sheet"><div class="row"><h2 id="opn"></h2><button id="opx" class="ghost">Vazgeç</button></div><div id="opg"></div><button id="opok" style="width:100%;margin-top:12px"></button></div></aside>
 <aside id="cart" hidden><div class="sheet"><div class="row"><h2>Sepetim</h2><button id="cx">Kapat</button></div><div id="items"></div><div id="tot"></div>
 <form id="f"><input name="name" placeholder="Ad soyad" required><input name="phone" type="tel" placeholder="Telefon (05xx xxx xx xx)" pattern="[0-9 +]{10,15}" required><textarea name="addr" placeholder="Açık adres" required></textarea><textarea name="note" placeholder="Sipariş notu (isteğe bağlı)"></textarea><p>Ödeme kapıda: nakit veya kart.</p><button id="sb" style="width:100%">Siparişi ver</button></form></div></aside>
+<script>setTimeout(function(){if(!window.__ok){document.getElementById("pl").innerHTML='<p>Menü yüklenemedi. İnternet bağlantınızı kontrol edip <button onclick="location.reload()">Sayfayı yenile</button></p>'}},15000)</script>
 <script type="module">
 import{db,fs as F,$,e,today,applyTheme,getSettings}from"./config.js";
 let S,cats=[],prods=[],camps=[],cart=[],opts=[],g="",c="",un;
@@ -46,11 +47,14 @@ function paint(){const o=cur,L=["Alındı","Hazırlanıyor","Yolda","Teslim edil
 function track(){const id=localStorage.oid;if(!id)return;un&&un();
  un=F.onSnapshot(F.doc(db,"orders",id),s=>{cur=s.data();if(!cur){$("#trk").innerHTML="";return}paint()},()=>{})}
 setInterval(()=>{if(!cur)return;const el=$("#cd"),l=HOLD-(Date.now()-(+localStorage.ot||0));if(el&&l>0)el.textContent=Math.ceil(l/1000);else if(el)paint()},1000);
-(async()=>{S=await getSettings();const T=S.theme.n?{bg:"#11201a",card:"#1b2c25",ink:"#f3efe6",accent:"#c9a45c"}:S.theme;applyTheme(T);document.title=S.name;$("#nm").textContent=(S.theme.n||!T.emoji?"":T.emoji+" ")+S.name;
- [cats,prods,camps,opts]=await Promise.all([col("categories"),col("products"),col("campaigns"),col("options").catch(()=>[])]);
- camps=camps.filter(x=>x.active);
- $("#camp").innerHTML=camps.map(x=>`<div class="ban">${e(x.title)}: %${x.pct} indirim</div>`).join("");
- g=cats[0]?.g||"";closed=!isOpen(S.hours);bar();draw();sum();track()})();
+const tmo=(p,ms=12000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error("zaman aşımı")),ms))]);
+async function init(n=0){try{const s=await tmo(getSettings()),[a,b,c2,d2]=await tmo(Promise.all([col("categories"),col("products"),col("campaigns"),col("options").catch(()=>[])]));
+  S=s;cats=a;prods=b;camps=c2.filter(x=>x.active);opts=d2;
+  const T=S.theme.n?{bg:"#11201a",card:"#1b2c25",ink:"#f3efe6",accent:"#c9a45c"}:S.theme;applyTheme(T);document.title=S.name;$("#nm").textContent=(S.theme.n||!T.emoji?"":T.emoji+" ")+S.name;
+  $("#camp").innerHTML=camps.map(x=>`<div class="ban">${e(x.title)}: %${x.pct} indirim</div>`).join("");
+  closed=!isOpen(S.hours);bar();draw();sum();track();window.__ok=1}
+ catch(er){$("#pl").innerHTML=`<p>Menü yüklenemedi (${e(er.code||er.message)}), tekrar deneniyor…</p>`;setTimeout(()=>init(n+1),Math.min(3000*(n+1),15000))}}
+init();
 document.onclick=ev=>{const t=ev.target,d=t.dataset;
  if(d.s)document.getElementById("s-"+d.s).scrollIntoView({behavior:"smooth"});
  else if(d.a){const p=prods.find(x=>x.id==d.a),gs=gsOf(p);if(gs.length)openOpt(p,gs);else{addLine(p.id,[]);sum()}}
