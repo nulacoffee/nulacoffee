@@ -1,4 +1,3 @@
-@import url(https://fonts.googleapis.com/css2?family=Pacifico&family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap);
 :root{--bg:#11201a;--card:#1b2c25;--ink:#f3efe6;--accent:#c9a45c;--line:color-mix(in srgb,var(--ink) 14%,transparent);--mute:color-mix(in srgb,var(--ink) 60%,transparent)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
