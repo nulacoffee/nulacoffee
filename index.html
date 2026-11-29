@@ -13,7 +13,7 @@ const TL=n=>"₺"+(+n).toLocaleString("tr-TR");
 let edit=0,cur,closed=0;const HOLD=6e4;
 const sig=l=>l.id+"|"+l.o.map(x=>x.n).sort().join(",");
 const addLine=(id,o)=>{const l={id,q:1,o},k=sig(l),f=cart.find(x=>sig(x)==k);f?f.q++:cart.push(l)};
-const gsOf=p=>(p.opt||[]).map(id=>opts.find(g=>g.id==id)).filter(g=>g&&(g.items||[]).some(x=>x.n)).map(g=>({...g,items:g.items.filter(x=>x.n)}));
+const gsOf=p=>opts.filter(g=>((p.opt||[]).includes(g.id)||(g.cats||[]).includes(p.cat))&&(g.items||[]).some(x=>x.n)).map(g=>({...g,items:g.items.filter(x=>x.n)}));
 let OPT=null;
 function openOpt(p,gs){OPT={p,gs};$("#opn").textContent=p.name;
  $("#opg").innerHTML=gs.map((g,gi)=>`<fieldset><legend>${e(g.n)}${g.req?" (zorunlu)":""}${g.multi?"":" (tek seçim)"}</legend>`+(!g.multi&&!g.req?`<label class="oc"><input type="radio" name="g${gi}" value="" checked> Seçmeyeyim</label>`:"")+g.items.map((x,xi)=>`<label class="oc"><input type="${g.multi?"checkbox":"radio"}" name="g${gi}" value="${xi}"> ${e(x.n)}<span>${+x.p?"+"+TL(x.p):""}</span></label>`).join("")+"</fieldset>").join("");
