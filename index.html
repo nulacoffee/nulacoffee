@@ -1,25 +1,14 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kafe</title><link rel="stylesheet" href="style.css"><style>#op{position:fixed;inset:0;background:#000a;z-index:9;display:flex;justify-content:flex-end}.ghost{background:none;border:1px solid var(--line);color:var(--ink)}fieldset{border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:6px 12px}legend{color:var(--accent);padding:0 6px}.oc{display:flex;align-items:center;gap:10px;padding:8px 0}.oc input{width:auto;margin:0}.oc span{margin-left:auto;color:var(--mute)}#closed{background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:6px 0 10px;text-align:center}#closed small{display:block;color:var(--mute);margin-top:4px}.tile{overflow:hidden;width:72px;height:72px}.tile img{width:100%;height:100%;object-fit:cover}.so{color:var(--mute);font-size:.85rem;border:1px solid var(--line);border-radius:10px;padding:8px 12px;white-space:nowrap}</style>
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kafe</title><link rel="stylesheet" href="style.css"><style>#closed{background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:6px 0 10px;text-align:center}#closed small{display:block;color:var(--mute);margin-top:4px}.tile{overflow:hidden;width:72px;height:72px}.tile img{width:100%;height:100%;object-fit:cover}.so{color:var(--mute);font-size:.85rem;border:1px solid var(--line);border-radius:10px;padding:8px 12px;white-space:nowrap}</style>
 <div id="camp"></div>
-<main class="wrap menu"><div class="brand"><h1 id="nm"></h1><p>İyi kahve, güzel insanlar, nice sohbetler.</p><small>Siparişiniz adresinize getirilir, ödeme kapıda.</small></div><div id="closed" hidden></div><div id="trk"></div><nav id="ct"></nav><div id="pl"><p style="color:var(--mute)">Menü yükleniyor…</p></div></main>
+<main class="wrap menu"><div class="brand"><h1 id="nm"></h1><p>İyi kahve, güzel insanlar, nice sohbetler.</p><small>Siparişiniz adresinize getirilir, ödeme kapıda.</small></div><div id="closed" hidden></div><div id="trk"></div><nav id="ct"></nav><div id="pl"></div></main>
 <button id="cb" hidden>Sepeti gör <b id="cn">0</b></button>
-<aside id="op" hidden><div class="sheet"><div class="row"><h2 id="opn"></h2><button id="opx" class="ghost">Vazgeç</button></div><div id="opg"></div><button id="opok" style="width:100%;margin-top:12px"></button></div></aside>
 <aside id="cart" hidden><div class="sheet"><div class="row"><h2>Sepetim</h2><button id="cx">Kapat</button></div><div id="items"></div><div id="tot"></div>
 <form id="f"><input name="name" placeholder="Ad soyad" required><input name="phone" type="tel" placeholder="Telefon (05xx xxx xx xx)" pattern="[0-9 +]{10,15}" required><textarea name="addr" placeholder="Açık adres" required></textarea><textarea name="note" placeholder="Sipariş notu (isteğe bağlı)"></textarea><p>Ödeme kapıda: nakit veya kart.</p><button id="sb" style="width:100%">Siparişi ver</button></form></div></aside>
-<script>setTimeout(function(){if(!window.__ok){document.getElementById("pl").innerHTML='<p>Menü yüklenemedi. İnternet bağlantınızı kontrol edip <button onclick="location.reload()">Sayfayı yenile</button></p>'}},15000)</script>
 <script type="module">
 import{db,fs as F,$,e,today,applyTheme,getSettings}from"./config.js";
-let S,cats=[],prods=[],camps=[],cart=[],opts=[],g="",c="",un;
+let S,cats=[],prods=[],camps=[],cart={},g="",c="",un;
 const TL=n=>"₺"+(+n).toLocaleString("tr-TR");
 let edit=0,cur,closed=0;const HOLD=6e4;
-const sig=l=>l.id+"|"+l.o.map(x=>x.n).sort().join(",");
-const addLine=(id,o)=>{const l={id,q:1,o},k=sig(l),f=cart.find(x=>sig(x)==k);f?f.q++:cart.push(l)};
-const gsOf=p=>(p.opt||[]).map(id=>opts.find(g=>g.id==id)).filter(g=>g&&(g.items||[]).some(x=>x.n)).map(g=>({...g,items:g.items.filter(x=>x.n)}));
-let OPT=null;
-function openOpt(p,gs){OPT={p,gs};$("#opn").textContent=p.name;
- $("#opg").innerHTML=gs.map((g,gi)=>`<fieldset><legend>${e(g.n)}${g.req?" (zorunlu)":""}${g.multi?"":" (tek seçim)"}</legend>`+(!g.multi&&!g.req?`<label class="oc"><input type="radio" name="g${gi}" value="" checked> Seçmeyeyim</label>`:"")+g.items.map((x,xi)=>`<label class="oc"><input type="${g.multi?"checkbox":"radio"}" name="g${gi}" value="${xi}"> ${e(x.n)}<span>${+x.p?"+"+TL(x.p):""}</span></label>`).join("")+"</fieldset>").join("");
- $("#op").hidden=false;optTot()}
-const picks=()=>{const o=[],ok=OPT.gs.every((g,gi)=>{const xs=[...document.querySelectorAll(`#opg [name=g${gi}]:checked`)].filter(x=>x.value!=="").map(x=>g.items[+x.value]);if(g.req&&!xs.length)return false;xs.forEach(x=>o.push({n:x.n,p:+x.p||0}));return true});return{ok,o}};
-const optTot=()=>{$("#opok").textContent="Sepete ekle ("+TL(+OPT.p.price+picks().o.reduce((a,y)=>a+y.p,0))+")"};
 const nowTR=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Istanbul",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{d:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.weekday),m:+p.hour*60+ +p.minute}};
 const isOpen=(h,n=nowTR())=>{if(!h)return true;const mn=s=>{const[a,b]=s.split(":");return +a*60+ +b},t=h[n.d],y=h[(n.d+6)%7],ok=x=>x&&!x.x&&x.o&&x.c;
  if(ok(t)){const o=mn(t.o),c=mn(t.c);if(c>o?n.m>=o&&n.m<c:n.m>=o)return true}
@@ -31,15 +20,15 @@ const col=n=>F.getDocs(F.collection(db,n)).then(s=>s.docs.map(d=>({id:d.id,...d.
 const ico=x=>{const t=x.n.toLocaleLowerCase("tr");return([[/waffle/,"🧇"],[/kokteyl|mojito/,"🍹"],[/milkshake/,"🥤"],[/frozen/,"🧊"],[/limonata|soda/,"🍋"],[/çay|sıcak/,"🍵"],[/soğuk içecek/,"🥤"],[/çikolata|salep/,"🍫"],[/tatlı|pasta|kek|kubbe|cheesecake/,"🍰"]].find(([r])=>r.test(t))||[0,"☕"])[1]};
 function draw(){const cs=cats.filter(x=>prods.some(p=>p.cat==x.id));
  $("#ct").innerHTML=cs.map(x=>`<button class="chip" data-s="${x.id}">${e(x.n)}</button>`).join("");
- $("#pl").innerHTML=cs.map(x=>`<section id="s-${x.id}"><h2>${e(x.n)}</h2>`+prods.filter(p=>p.cat==x.id).map(p=>`<div class="item"><div class="tile">${p.img?`<img src="${e(p.img)}" alt="" loading="lazy">`:ico(x)}</div><div class="info"><h3>${e(p.name)}</h3><p>${e(p.desc)}</p><b>${TL(p.price)}</b></div>${closed?"":p.out||p.active===false?'<span class="so">Tükendi</span>':`<button data-a="${p.id}">${gsOf(p).length?"Seç":"Ekle"}</button>`}</div>`).join("")+"</section>").join("")||"<p>Menü yakında burada olacak.</p>";
+ $("#pl").innerHTML=cs.map(x=>`<section id="s-${x.id}"><h2>${e(x.n)}</h2>`+prods.filter(p=>p.cat==x.id).map(p=>`<div class="item"><div class="tile">${p.img?`<img src="${e(p.img)}" alt="" loading="lazy">`:ico(x)}</div><div class="info"><h3>${e(p.name)}</h3><p>${e(p.desc)}</p><b>${TL(p.price)}</b></div>${closed?"":p.out||p.active===false?'<span class="so">Tükendi</span>':`<button data-a="${p.id}">Ekle</button>`}</div>`).join("")+"</section>").join("")||"<p>Menü yakında burada olacak.</p>";
  const nav=$("#ct"),bs=[...nav.children];bs[0]?.classList.add("on");
  const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){const id=x.target.id.slice(2);bs.forEach(b=>{const on=b.dataset.s==id;b.classList.toggle("on",on);if(on)nav.scrollLeft=b.offsetLeft-(nav.clientWidth-b.offsetWidth)/2})}}),{rootMargin:"-70px 0px -80% 0px"});
  document.querySelectorAll("#pl section").forEach(x=>io.observe(x))}
-function calc(){const it=cart.map((l,i)=>({i,p:prods.find(x=>x.id==l.id),q:l.q,o:l.o})).filter(x=>x.p&&!x.p.out&&x.p.active!==false).map(x=>({...x,u:+x.p.price+x.o.reduce((a,y)=>a+(+y.p||0),0)})),sub=it.reduce((a,x)=>a+x.u*x.q,0),
+function calc(){const it=Object.entries(cart).map(([i,q])=>({p:prods.find(x=>x.id==i),q})).filter(x=>x.p&&!x.p.out&&x.p.active!==false),sub=it.reduce((a,x)=>a+x.p.price*x.q,0),
  best=camps.filter(x=>sub>=(x.min||0)).sort((a,b)=>b.pct-a.pct)[0],disc=best?Math.round(sub*best.pct)/100:0;
  return{it,sub,best,disc,total:sub-disc}}
 function sum(){const r=calc();const n=r.it.reduce((a,x)=>a+x.q,0);$("#cn").textContent=n;$("#cb").hidden=!n;
- $("#items").innerHTML=r.it.map(x=>`<div class="row"><span>${e(x.p.name)}${x.o.length?`<br><small>${x.o.map(y=>e(y.n)+(+y.p?" (+"+TL(y.p)+")":"")).join(", ")}</small>`:""}</span><span><button data-m="${x.i}:-1">−</button> ${x.q} <button data-m="${x.i}:1">+</button> ${TL(x.u*x.q)}</span></div>`).join("")||"<p>Sepetin boş. Menüden ürün ekle.</p>";
+ $("#items").innerHTML=r.it.map(x=>`<div class="row"><span>${e(x.p.name)}</span><span><button data-m="${x.p.id}:-1">−</button> ${x.q} <button data-m="${x.p.id}:1">+</button> ${TL(x.p.price*x.q)}</span></div>`).join("")||"<p>Sepetin boş. Menüden ürün ekle.</p>";
  $("#tot").innerHTML=`<div class="row"><span>Ara toplam</span>${TL(r.sub)}</div>`+(r.disc?`<div class="row"><span>${e(r.best.title)}</span>−${TL(r.disc)}</div>`:"")+`<div class="row"><b>Toplam</b><b>${TL(r.total)}</b></div>`}
 function paint(){const o=cur,L=["Alındı","Hazırlanıyor","Yolda","Teslim edildi"],i=Math.max(0,["new","prep","way","done"].indexOf(o.status)),x=o.status=="cancelled",dn=o.status=="done",left=HOLD-(Date.now()-(+localStorage.ot||0)),h=o.status=="hold"&&left>0;
  if(!h&&edit){edit=0;$("#sb").textContent="Siparişi ver"}
@@ -47,32 +36,29 @@ function paint(){const o=cur,L=["Alındı","Hazırlanıyor","Yolda","Teslim edil
 function track(){const id=localStorage.oid;if(!id)return;un&&un();
  un=F.onSnapshot(F.doc(db,"orders",id),s=>{cur=s.data();if(!cur){$("#trk").innerHTML="";return}paint()},()=>{})}
 setInterval(()=>{if(!cur)return;const el=$("#cd"),l=HOLD-(Date.now()-(+localStorage.ot||0));if(el&&l>0)el.textContent=Math.ceil(l/1000);else if(el)paint()},1000);
-const tmo=(p,ms=12000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error("zaman aşımı")),ms))]);
-async function init(n=0){try{const s=await tmo(getSettings()),[a,b,c2,d2]=await tmo(Promise.all([col("categories"),col("products"),col("campaigns"),col("options").catch(()=>[])]));
-  S=s;cats=a;prods=b;camps=c2.filter(x=>x.active);opts=d2;
-  const T=S.theme.n?{bg:"#11201a",card:"#1b2c25",ink:"#f3efe6",accent:"#c9a45c"}:S.theme;applyTheme(T);document.title=S.name;$("#nm").textContent=(S.theme.n||!T.emoji?"":T.emoji+" ")+S.name;
-  $("#camp").innerHTML=camps.map(x=>`<div class="ban">${e(x.title)}: %${x.pct} indirim</div>`).join("");
-  closed=!isOpen(S.hours);bar();draw();sum();track();window.__ok=1}
- catch(er){$("#pl").innerHTML=`<p>Menü yüklenemedi (${e(er.code||er.message)}), tekrar deneniyor…</p>`;setTimeout(()=>init(n+1),Math.min(3000*(n+1),15000))}}
-init();
+(async()=>{S=await getSettings();const T=S.theme.n?{bg:"#11201a",card:"#1b2c25",ink:"#f3efe6",accent:"#c9a45c"}:S.theme;applyTheme(T);document.title=S.name;$("#nm").textContent=(S.theme.n||!T.emoji?"":T.emoji+" ")+S.name;
+ [cats,prods,camps]=await Promise.all([col("categories"),col("products"),col("campaigns")]);
+ camps=camps.filter(x=>x.active);
+ $("#camp").innerHTML=camps.map(x=>`<div class="ban">${e(x.title)}: %${x.pct} indirim</div>`).join("");
+ g=cats[0]?.g||"";closed=!isOpen(S.hours);bar();draw();sum();track()})();
 document.onclick=ev=>{const t=ev.target,d=t.dataset;
  if(d.s)document.getElementById("s-"+d.s).scrollIntoView({behavior:"smooth"});
- else if(d.a){const p=prods.find(x=>x.id==d.a),gs=gsOf(p);if(gs.length)openOpt(p,gs);else{addLine(p.id,[]);sum()}}
- else if(d.m){const[i,n]=d.m.split(":"),l=cart[+i];if(l){l.q+= +n;if(l.q<1)cart.splice(+i,1);sum()}}
- else if(d.ed){const f=$("#f");for(const k of["name","phone","addr","note"])f.elements[k].value=cur[k]||"";cart=cur.items.filter(y=>y.id).map(y=>({id:y.id,q:y.q,o:y.o||[]}));edit=1;$("#sb").textContent="Siparişi güncelle";sum();$("#cart").hidden=false}
+ else if(d.a){cart[d.a]=(cart[d.a]||0)+1;sum()}
+ else if(d.m){const[i,n]=d.m.split(":");cart[i]=(cart[i]||0)+ +n;if(cart[i]<1)delete cart[i];sum()}
+ else if(d.ed){const f=$("#f");for(const k of["name","phone","addr","note"])f.elements[k].value=cur[k]||"";cart={};cur.items.forEach(y=>{if(y.id)cart[y.id]=y.q});edit=1;$("#sb").textContent="Siparişi güncelle";sum();$("#cart").hidden=false}
  else if(d.oc){if(confirm("Siparişiniz iptal edilsin mi?"))F.updateDoc(F.doc(db,"orders",localStorage.oid),{status:"cancelled"})}
  else if(t.id=="x"){localStorage.removeItem("oid");un&&un();cur=0;$("#trk").innerHTML=""}};
-$("#cb").onclick=()=>$("#cart").hidden=false;$("#cx").onclick=()=>$("#cart").hidden=true;$("#f").onchange=sum;$("#opg").onchange=optTot;$("#opx").onclick=()=>$("#op").hidden=true;$("#opok").onclick=()=>{const r=picks();if(!r.ok)return alert("Lütfen zorunlu seçimleri yapın.");addLine(OPT.p.id,r.o);$("#op").hidden=true;sum()};
+$("#cb").onclick=()=>$("#cart").hidden=false;$("#cx").onclick=()=>$("#cart").hidden=true;$("#f").onchange=sum;
 let busy=0;
 $("#f").onsubmit=async ev=>{ev.preventDefault();if(busy)return;if(!edit&&!isOpen(S.hours)){closed=1;bar();draw();return alert("Cafemiz şu an kapalıdır, ancak açılınca sipariş verebilirsiniz.")}const r=calc();if(!r.it.length)return alert("Sepetin boş.");
- const f=ev.target,sb=$("#sb"),d=Object.fromEntries(new FormData(f)),o={name:d.name,phone:d.phone,addr:d.addr,note:d.note,items:r.it.map(x=>({id:x.p.id,n:x.p.name,q:x.q,p:+x.p.price,o:x.o})),sub:r.sub,disc:r.disc,camp:r.best?.title||"",total:r.total};
+ const f=ev.target,sb=$("#sb"),d=Object.fromEntries(new FormData(f)),o={name:d.name,phone:d.phone,addr:d.addr,note:d.note,items:r.it.map(x=>({id:x.p.id,n:x.p.name,q:x.q,p:x.p.price})),sub:r.sub,disc:r.disc,camp:r.best?.title||"",total:r.total};
  busy=1;sb.disabled=true;sb.style.opacity=.6;sb.textContent="Gönderiliyor, lütfen bekleyin...";
  const tm=setTimeout(()=>sb.textContent="Bağlantı yavaş, tekrar basmadan bekleyin...",8000);
  try{
   if(edit){if(Date.now()-(+localStorage.ot||0)>HOLD){edit=0;return alert("Düzenleme süresi doldu, siparişiniz kasaya iletildi.")}
    await F.updateDoc(F.doc(db,"orders",localStorage.oid),o);edit=0}
   else{const ref=await F.addDoc(F.collection(db,"orders"),{...o,status:"hold",day:today(),at:F.serverTimestamp()});localStorage.oid=ref.id;localStorage.ot=Date.now();track()}
-  cart=[];f.reset();sum();$("#cart").hidden=true;scrollTo(0,0)}
+  cart={};f.reset();sum();$("#cart").hidden=true;scrollTo(0,0)}
  catch(err){alert(edit?"Düzenleme süresi doldu, siparişiniz kasaya iletildi.":"Sipariş gönderilemedi, lütfen tekrar deneyin. ("+(err.code||err.message)+")");edit=0}
  finally{clearTimeout(tm);busy=0;sb.disabled=false;sb.style.opacity="";sb.textContent=edit?"Siparişi güncelle":"Siparişi ver"}};
 </script>
