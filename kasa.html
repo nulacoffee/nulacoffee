@@ -6,7 +6,7 @@
 <script type="module">
 import{db,fs as F,$,e,TL,today,gate,au,auth,getSettings}from"./config.js";
 const NX={new:["prep","Hazırlanıyor"],prep:["way","Yola çıktı"],way:["done","Teslim edildi"]},LB={new:"Yeni",prep:"Hazırlanıyor",way:"Yolda",done:"Teslim edildi",cancelled:"İptal"},HOLD=6e4;
-let ctx,all=[],seen=new Set(),first=1,pend=0,last="",day=today(),un,live=1,warned=new Set(),cx=new Set(),warnN=0,lastSt="",err="",cafe="",pr=localStorage.kasaPr=="1";
+let ctx,all=[],seen=new Set(),first=1,pend=0,last="",day=today(),un,live=1,warned=new Set(),cx=new Set(),warnN=0,lastSt="",err="",cafe="Nula Coffee",pr=localStorage.kasaPr=="1";
 const SND={"Zil":{n:[[784,0,.22],[988,.25,.22],[1175,.5,.22]]},"Kapı zili":{n:[[659,0,.5],[523,.5,.9]]},"Bip bip":{t:"square",v:.12,n:[[1000,0,.12],[1000,.2,.12],[1000,.4,.12]]},"Melodi":{t:"triangle",n:[[523,0,.18],[659,.2,.18],[784,.4,.18],[1047,.6,.4]]},"Gong":{n:[[196,0,1.3],[392,0,1]]},"Sessiz":{n:[]}};
 let snd=SND[localStorage.kasaSnd]?localStorage.kasaSnd:"Zil";
 const beep=()=>{if(!ctx)return;const s=SND[snd];s.n.forEach(([f,st,du])=>{const t=ctx.currentTime+st,o=ctx.createOscillator(),g=ctx.createGain();o.type=s.t||"sine";o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(s.v||.3,t);g.gain.exponentialRampToValueAtTime(.001,t+du);o.start(t);o.stop(t+du+.03)})};
@@ -14,9 +14,8 @@ $("#snsel").innerHTML=Object.keys(SND).map(k=>`<option${k==snd?" selected":""}>$
 $("#snsel").onchange=()=>{snd=$("#snsel").value;localStorage.kasaSnd=snd;unlock().then(beep)};
 $("#prc").checked=pr;$("#prc").onchange=()=>{pr=$("#prc").checked;localStorage.kasaPr=pr?"1":"0"};
 const fis=o=>{const ms=o.at?.toMillis?.()??Date.now(),q=i=>+i.q||0,u=i=>(+i.p||0)+(i.o||[]).reduce((a,x)=>a+(+x.p||0),0),dl=+o.total-(+o.sub||0)+(+o.disc||0),r=(a,b)=>`<tr><td>${a}</td><td class="r">${b}</td></tr>`,
- h=`<h1>${e(cafe||"Kafe")}</h1><p class="c">${new Date(ms).toLocaleDateString("tr-TR")} ${hm(ms)}</p><hr><p><b>${e(o.name)}</b></p><p>${e(o.phone)}</p><p>${e(o.addr)}</p>${o.note?`<p>Not: ${e(o.note)}</p>`:""}<hr><table>${(o.items||[]).map(i=>`<tr><td>${q(i)}x ${e(i.n)}${(i.o||[]).length?`<br><small>${i.o.map(x=>e(x.n)).join(", ")}</small>`:""}</td><td class="r">${TL(u(i)*q(i))}</td></tr>`).join("")}</table><hr><table>${r("Ara toplam",TL(+o.sub||0))}${+o.disc?r(e(o.camp||"İndirim"),"-"+TL(+o.disc)):""}${dl>.5?r("Teslimat",TL(dl)):""}${r("<b>TOPLAM</b>","<b>"+TL(o.total)+"</b>")}</table><hr><p class="c">Ödeme kapıda (nakit/kart)</p><p class="c">Afiyet olsun!</p>`;$("#rcpt").innerHTML=h;window.onafterprint=()=>{$("#rcpt").innerHTML=""};window.print()};
-const notify=(o,tt="Yeni sipariş",bd=o.name+", "+TL(o.total))=>{try{if(window.Notification&&Notification.permission=="granted"){const n=new Notification(tt,{body:bd,tag:o.id+tt});n.onclick=()=>{focus();n.close()}}}catch{}};
-const alarm=()=>{if(!ctx)return;[880,660,880,660,880].forEach((f,i)=>{const t=ctx.currentTime+i*.2,o=ctx.createOscillator(),g=ctx.createGain();o.type="square";o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.start(t);o.stop(t+.19)})};
+ h=`<h1>${e(cafe||"Nula Coffee")}</h1><p class="c">${new Date(ms).toLocaleDateString("tr-TR")} ${hm(ms)}</p><hr><p><b>${e(o.name)}</b></p><p>${e(o.phone)}</p><p>${e(o.addr)}</p>${o.note?`<p>Not: ${e(o.note)}</p>`:""}<hr><table>${(o.items||[]).map(i=>`<tr><td>${q(i)}x ${e(i.n)}${(i.o||[]).length?`<br><small>${i.o.map(x=>e(x.n)).join(", ")}</small>`:""}</td><td class="r">${TL(u(i)*q(i))}</td></tr>`).join("")}</table><hr><table>${r("Ara toplam",TL(+o.sub||0))}${+o.disc?r(e(o.camp||"İndirim"),"-"+TL(+o.disc)):""}${dl>.5?r("Teslimat",TL(dl)):""}${r("<b>TOPLAM</b>","<b>"+TL(o.total)+"</b>")}</table><hr><p class="c">Ödeme kapıda (nakit/kart)</p><p class="c">Afiyet olsun!</p>`;$("#rcpt").innerHTML=h;window.onafterprint=()=>{$("#rcpt").innerHTML=""};window.print()};
+const notify=(o,tt="Yeni sipariş",bd=o.name+", "+TL(o.total))=>{try{if(window.Notification&&Notification.permission=="granted"){const n=new Notification(tt,{body:bd,tag:o.id+tt,silent:tt!="Yeni sipariş"});n.onclick=()=>{focus();n.close()}}}catch{}};
 const autoCancel=o=>{if(cx.has(o.id))return;cx.add(o.id);const r=F.doc(db,"orders",o.id);F.runTransaction(db,async tx=>{const d=await tx.get(r);if(["hold","new"].includes(d.data().status))tx.update(r,{status:"cancelled",auto:true})}).catch(()=>cx.delete(o.id))};
 const tick=()=>document.querySelectorAll("[data-end]").forEach(b=>{const l=Math.max(0,Math.ceil((+b.dataset.end-Date.now())/1000));b.textContent=Math.floor(l/60)+":"+String(l%60).padStart(2,"0")});
 setInterval(tick,1000);
@@ -26,7 +25,7 @@ const unlock=()=>{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)()
 $("#snd").onclick=()=>{unlock().then(beep);window.Notification&&Notification.requestPermission().then(lab)};
 document.addEventListener("click",ev=>{if(ev.target.id!="snd"&&(!ctx||ctx.state!="running"))unlock()},true);
 lab();
-setInterval(()=>{if(warnN)alarm();else if(pend)beep()},30000);
+setInterval(()=>{if(pend&&!warnN)beep()},30000);
 const hm=t=>new Date(t).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
 const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"az önce":m<60?m+" dk önce":Math.floor(m/60)+" sa "+m%60+" dk önce"};
 const act=o=>!["done","cancelled"].includes(o.st),sum=(a,k)=>a.reduce((x,o)=>x+(+o[k]||0),0);
@@ -39,7 +38,7 @@ function render(){const now=Date.now(),t=o=>o.at?.toMillis?.()??now,
  pend=pd.filter(o=>o.st=="new").length;document.title=(pend?"("+pend+") ":"")+"Kasa";
  const arr=o=>t(o)+(o.status=="hold"?HOLD:0),age=o=>now-arr(o),wl=pd.filter(o=>o.st=="new"&&age(o)>=6e4);
  if(day==today()){wl.filter(o=>age(o)>=18e4).forEach(autoCancel);
-  wl.filter(o=>!warned.has(o.id)&&age(o)<18e4).forEach(o=>{alarm();notify(o,"Sipariş hazırlanmadı","2 dk sonra iptal edilecek: "+o.name)})}
+  wl.filter(o=>!warned.has(o.id)&&age(o)<18e4).forEach(o=>{notify(o,"Sipariş hazırlanmadı","2 dk sonra iptal edilecek: "+o.name)})}
  wl.forEach(o=>warned.add(o.id));warnN=wl.filter(o=>age(o)<18e4).length;
  $("#al").hidden=!warnN;$("#al").textContent=`⚠ ${warnN} sipariş hazırlanmadı. Hazırlanıyor butonuna basılmazsa 2 dk sonra iptal edilecek.`;
  dn.forEach(o=>(o.items||[]).forEach(i=>{const k=String(i.n);cnt[k]=(cnt[k]||0)+(+i.q||0)}));
@@ -56,7 +55,7 @@ function render(){const now=Date.now(),t=o=>o.at?.toMillis?.()??now,
  if(h!==last){$("#ol").innerHTML=last=h;tick()}}
 function subscribe(){un&&un();first=1;seen=new Set();all=[];last="";
  un=F.onSnapshot(F.query(F.collection(db,"orders"),F.where("day","==",day)),s=>{err="";all=s.docs.map(d=>({id:d.id,...d.data()}));render();first=0},er=>{err=er.code||er.message;render()})}
-gate(["kasa","admin"],()=>{const wk=()=>navigator.wakeLock?.request("screen").catch(()=>{});wk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)wk()});getSettings().then(s=>cafe=s.name||"").catch(()=>{});$("#dt").value=day;subscribe();setInterval(render,2000);setInterval(()=>{if(live&&day!=today()){day=today();$("#dt").value=day;subscribe()}},30000);
+gate(["kasa","admin"],()=>{const wk=()=>navigator.wakeLock?.request("screen").catch(()=>{});wk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)wk()});getSettings().then(s=>cafe=s.name||cafe).catch(()=>{});$("#dt").value=day;subscribe();setInterval(render,2000);setInterval(()=>{if(live&&day!=today()){day=today();$("#dt").value=day;subscribe()}},30000);
  $("#dt").onchange=()=>{day=$("#dt").value||today();live=day==today();subscribe()};
 });
 const hint=er=>({"auth/popup-closed-by-user":"Giriş penceresi tamamlanmadan kapandı. Gizli sekme yerine normal sekmede deneyin ve pencere açıkken kapatmayın. Tarayıcı üçüncü taraf çerezlerini engelliyorsa da bu olur.","auth/popup-blocked":"Tarayıcı açılır pencereyi engelledi, adres çubuğundan izin verin.","auth/cancelled-popup-request":"Giriş penceresi iki kez açılmaya çalışıldı, bir kez daha deneyin.","auth/unauthorized-domain":"Bu site adresi Firebase'de yetkili değil: Authentication > Settings > Authorized domains listesine "+location.hostname+" ekleyin.","auth/operation-not-allowed":"Firebase'de Google girişi kapalı: Authentication > Sign-in method bölümünden Google'ı açın."}[er.code]||"Giriş yapılamadı ("+(er.code||er.message)+").");
